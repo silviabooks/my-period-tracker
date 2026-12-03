@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Luna — Diario del ciclo</title>
+<meta name="description" content="Diario del ciclo mestruale: calendario, flusso, sintomi e note. I dati restano sul tuo dispositivo.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#faf7fd">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Luna">
+<style>
+  :root{
+    --bg:#faf7fd; --bg2:#f3edfa; --card:#ffffff; --card2:#f6f1fb;
+    --line:#e8dff3; --txt:#2e2740; --dim:#8b8099; --dim2:#b3a9c2;
+    --acc:#9b7bf0; --acc2:#7d5be0; --accSoft:#efe7fd;
+    --flow1:#f6c6d8; --flow2:#ef9fbe; --flow3:#e2749e;
+    --fert:#d9f3e5; --fertTxt:#2c7a53;
+    --warn:#c98a2e;
+    --radius:18px;
+    --shadow:0 6px 24px rgba(120,90,180,.10);
+  }
+  [data-theme="dark"]{
+    --bg:#151220; --bg2:#1b1729; --card:#1f1b2d; --card2:#262138;
+    --line:#332c47; --txt:#efeaf8; --dim:#a79fbb; --dim2:#6f6785;
+    --acc:#b79bff; --acc2:#c9b2ff; --accSoft:#2a2340;
+    --flow1:#6b4358; --flow2:#a6587a; --flow3:#dd6f9d;
+    --fert:#1e3b31; --fertTxt:#93e0bb;
+    --warn:#e0b064;
+    --shadow:0 6px 24px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:16px;line-height:1.45;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:calc(104px + env(safe-area-inset-bottom));
+    transition:background .25s,color .25s;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+  /* ---------- header ---------- */
+  header{
+    position:sticky;top:0;z-index:30;
+    padding:14px 18px 14px calc(18px + env(safe-area-inset-left));
+    background:linear-gradient(180deg,var(--bg) 65%,rgba(250,247,253,0));
+    backdrop-filter:blur(10px);
+  }
+  [data-theme="dark"] header{background:linear-gradient(180deg,var(--bg) 65%,rgba(21,18,32,0))}
+  .top{display:flex;align-items:center;gap:10px}
+  .brand{display:flex;align-items:center;gap:9px;flex:1;min-width:0}
+  .logo{width:30px;height:30px;border-radius:10px;flex:none;
+    background:linear-gradient(145deg,#c9a8ff,#9b7bf0);
+    display:grid;place-items:center}
+  .logo svg{width:18px;height:18px}
+  h1{font-size:19px;margin:0;letter-spacing:-.3px;font-weight:650}
+  .iconbtn{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+    background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
+  .iconbtn svg{width:19px;height:19px;stroke:var(--txt)}
+  .hero{
+    margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px 16px;box-shadow:var(--shadow);
+  }
+  .hero .row1{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .hero .big{font-size:21px;font-weight:660;letter-spacing:-.4px}
+  .hero .big span{color:var(--acc2)}
+  .hero .sm{font-size:13px;color:var(--dim)}
+  .progress{height:7px;border-radius:5px;background:var(--card2);overflow:hidden;margin:11px 0 8px}
+  .progress i{display:block;height:100%;border-radius:5px;
+    background:linear-gradient(90deg,#c9a8ff,var(--acc2));transition:width .4s}
+  .hero .meta{display:flex;justify-content:space-between;font-size:12.5px;color:var(--dim);gap:12px}
+  .hero .meta b{color:var(--txt);font-weight:600}
+
+  /* ---------- views ---------- */
+  main{padding:4px 14px 0 calc(14px + env(safe-area-inset-left))}
+  .view{display:none}
+  .view.on{display:block}
+
+  /* ---------- calendar ---------- */
+  .calhead{display:flex;align-items:center;justify-content:space-between;padding:6px 4px 10px}
+  .calhead h2{margin:0;font-size:16.5px;font-weight:650;letter-spacing:-.2px;text-transform:capitalize}
+  .nav{display:flex;gap:6px}
+  .nav button{width:34px;height:34px;border-radius:11px;background:var(--card);border:1px solid var(--line);
+    display:grid;place-items:center;font-size:16px;color:var(--dim)}
+  .cal{
+    background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:12px 10px 14px;box-shadow:var(--shadow);
+  }
+  .dow{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:8px}
+  .dow div{text-align:center;font-size:11.5px;font-weight:600;color:var(--dim2);letter-spacing:.4px;text-transform:uppercase}
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .day{
+    position:relative;aspect-ratio:1/1;border-radius:12px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    font-size:14.5px;font-variant-numeric:tabular-nums;
+    color:var(--txt);border:1px solid transparent;
+  }
+  .day.pad{visibility:hidden}
+  .day.flow{border-color:transparent;font-weight:640;color:#4a2436}
+  .day.flow[data-f="1"]{background:var(--flow1)}
+  .day.flow[data-f="2"]{background:var(--flow2);color:#3d1a29}
+  .day.flow[data-f="3"]{background:var(--flow3);color:#fff}
+  .day.fertile{background:var(--fert);color:var(--fertTxt)}
+  .day.pred{outline:1.5px dashed var(--flow3);outline-offset:-2px}
+  .day.pred.fertile{outline-color:var(--fertTxt)}
+  .day.today::after{content:"";position:absolute;bottom:5px;width:4px;height:4px;border-radius:50%;background:var(--acc2)}
+  .day.flow.today::after,.day.fertile.today::after{background:currentColor}
+  .day .dot{position:absolute;top:6px;right:6px;width:5px;height:5px;border-radius:50%;background:var(--acc);opacity:.85}
+  .legend{display:flex;flex-wrap:wrap;gap:12px 16px;margin:14px 4px 0;font-size:12.5px;color:var(--dim)}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:4px;margin-right:6px;vertical-align:-1px}
+  .legend .l-flow{background:var(--flow2)}
+  .legend .l-fert{background:var(--fert)}
+  .legend .l-pred{border:1.5px dashed var(--flow3)}
+
+  /* ---------- history / stats ---------- */
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 16px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+  .stat .k{font-size:12px;color:var(--dim);letter-spacing:.2px}
+  .stat .v{font-size:24px;font-weight:660;letter-spacing:-.6px;margin-top:2px}
+  .stat .v small{font-size:12.5px;font-weight:500;color:var(--dim);letter-spacing:0}
+  .list{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+  .item{display:flex;align-items:center;gap:12px;padding:13px 15px;border-bottom:1px solid var(--line)}
+  .item:last-child{border-bottom:0}
+  .item .ico{width:36px;height:36px;border-radius:11px;background:var(--accSoft);display:grid;place-items:center;flex:none;color:var(--acc2);font-size:15px}
+  .item .t{flex:1;min-width:0}
+  .item .t b{display:block;font-size:14.5px;font-weight:600;text-transform:capitalize}
+  .item .t span{font-size:12.5px;color:var(--dim)}
+  .item .r{font-size:12.5px;color:var(--dim);text-align:right;white-space:nowrap}
+  h3.sec{font-size:13px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim2);margin:20px 6px 10px;font-weight:650}
+
+  /* ---------- settings ---------- */
+  .setrow{display:flex;align-items:center;gap:12px;padding:14px 15px;border-bottom:1px solid var(--line)}
+  .setrow:last-child{border-bottom:0}
+  .setrow .t{flex:1;min-width:0}
+  .setrow .t b{display:block;font-size:14.5px;font-weight:600}
+  .setrow .t span{font-size:12.5px;color:var(--dim)}
+  .btn{border-radius:12px;padding:9px 14px;font-size:14px;font-weight:600;border:1px solid var(--line);background:var(--card2);color:var(--txt);white-space:nowrap}
+  .btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+  .btn.ghost{background:transparent}
+  .btn.danger{color:#c8506f;border-color:rgba(200,80,111,.3)}
+  .note-txt{font-size:12.5px;color:var(--dim);padding:12px 16px;line-height:1.5}
+
+  /* ---------- bottom tabs ---------- */
+  nav.tabs{
+    position:fixed;left:0;right:0;bottom:0;z-index:40;
+    display:grid;grid-template-columns:repeat(3,1fr);
+    background:color-mix(in srgb,var(--card) 88%,transparent);
+    backdrop-filter:blur(14px);border-top:1px solid var(--line);
+    padding:6px 0 calc(6px + env(safe-area-inset-bottom));
+  }
+  nav.tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font-size:11px;color:var(--dim2);font-weight:600}
+  nav.tabs button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+  nav.tabs button.on{color:var(--acc2)}
+
+  /* ---------- sheet ---------- */
+  .sheet-wrap{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center}
+  .sheet-wrap[hidden]{display:none}
+  .sheet-bg{position:absolute;inset:0;background:rgba(30,20,50,.35);opacity:0;transition:opacity .22s}
+  .sheet-wrap.show .sheet-bg{opacity:1}
+  .sheet{
+    position:relative;width:100%;max-width:520px;max-height:88vh;overflow:auto;
+    background:var(--card);border-radius:24px 24px 0 0;padding:10px 18px calc(20px + env(safe-area-inset-bottom));
+    box-shadow:0 -10px 40px rgba(60,40,100,.22);
+    transform:translateY(100%);transition:transform .26s cubic-bezier(.2,.8,.3,1);
+  }
+  .sheet-wrap.show .sheet{transform:translateY(0)}
+  .grab{width:40px;height:4px;border-radius:3px;background:var(--line);margin:4px auto 12px}
+  .sheet-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:16px}
+  .sheet-head .d{flex:1;min-width:0}
+  .sheet-date{font-size:18px;font-weight:660;letter-spacing:-.3px;text-transform:capitalize}
+  .sheet-sub{font-size:12.5px;color:var(--dim);margin-top:2px}
+  .sheet-head .x{width:34px;height:34px;border-radius:50%;background:var(--card2);color:var(--dim);display:grid;place-items:center;font-size:15px}
+  .field{margin-bottom:16px}
+  .field > label{display:block;font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.6px;color:var(--dim2);margin-bottom:8px}
+  .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--card2);padding:5px;border-radius:14px}
+  .seg button{padding:9px 4px;border-radius:10px;font-size:13px;font-weight:600;color:var(--dim)}
+  .seg button.on{background:var(--card);color:var(--txt);box-shadow:0 2px 8px rgba(90,60,140,.12)}
+  .seg button.on[data-flow="1"]{background:var(--flow1);color:#4a2436}
+  .seg button.on[data-flow="2"]{background:var(--flow2);color:#3d1a29}
+  .seg button.on[data-flow="3"]{background:var(--flow3);color:#fff}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--card2);font-size:13.5px;color:var(--txt);font-weight:500;transition:.15s}
+  .chip.on{background:var(--accSoft);border-color:var(--acc);color:var(--acc2);font-weight:600}
+  textarea{
+    width:100%;resize:vertical;min-height:78px;border-radius:14px;border:1px solid var(--line);
+    background:var(--card2);color:var(--txt);padding:12px 13px;font:inherit;font-size:15px;line-height:1.45;
+  }
+  textarea:focus,.seg button:focus-visible,.chip:focus-visible,.btn:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+  .sheet-actions{display:flex;gap:10px;margin-top:20px}
+  .sheet-actions .btn{flex:1;padding:13px;border-radius:14px}
+  .sheet-actions .btn.danger{flex:0 0 auto;padding:13px 16px}
+
+  /* ---------- onboarding ---------- */
+  .onb{position:fixed;inset:0;z-index:80;background:var(--bg);overflow:auto;padding:34px 22px calc(30px + env(safe-area-inset-bottom))}
+  .onb[hidden]{display:none}
+  .onb .wrap{max-width:460px;margin:0 auto}
+  .onb h2{font-size:26px;letter-spacing:-.6px;margin:22px 0 6px;line-height:1.2}
+  .onb p.lead{color:var(--dim);font-size:14.5px;margin:0 0 22px}
+  .onb label{display:block;font-size:13px;font-weight:600;margin:16px 0 6px;color:var(--dim)}
+  .onb input[type=date],.onb input[type=number]{
+    width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--line);
+    background:var(--card);color:var(--txt);font:inherit;font-size:16px;
+  }
+  .onb .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .onb .actions{display:flex;flex-direction:column;gap:10px;margin-top:26px}
+  .onb .btn{padding:14px;border-radius:14px;font-size:15px}
+  .onb .btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+  .onb .hint{font-size:12px;color:var(--dim2);margin-top:10px;line-height:1.5}
+  .onb .big-logo{width:64px;height:64px;border-radius:20px;background:linear-gradient(145deg,#c9a8ff,#9b7bf0);display:grid;place-items:center}
+  .onb .big-logo svg{width:36px;height:36px}
+  .privacy{margin-top:22px;font-size:12px;color:var(--dim2);display:flex;gap:8px;align-items:flex-start;line-height:1.5}
+  .privacy svg{width:15px;height:15px;flex:none;margin-top:2px;stroke:currentColor;fill:none;stroke-width:1.8}
+
+  .toast{
+    position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);
+    background:var(--txt);color:var(--bg);padding:11px 18px;border-radius:999px;font-size:13.5px;font-weight:600;
+    opacity:0;pointer-events:none;transition:.25s;z-index:90;max-width:90vw;text-align:center;
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  .hidden{display:none !important}
+</style>
+</head>
+<body data-theme="light">
+
+<header>
+  <div class="top">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>
+        </svg>
+      </div>
+      <h1>Luna</h1>
+    </div>
+    <button class="iconbtn" id="todayBtn" title="Vai a oggi" aria-label="Vai a oggi">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/>
+      </svg>
+    </button>
+    <button class="iconbtn" id="themeBtn" title="Cambia tema" aria-label="Cambia tema">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="hero" id="hero">
+    <div class="row1">
+      <div class="big" id="heroBig">—</div>
+      <div class="sm" id="heroSm"></div>
+    </div>
+    <div class="progress"><i id="heroBar" style="width:0%"></i></div>
+    <div class="meta">
+      <div id="heroMetaL">—</div>
+      <div id="heroMetaR">—</div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ============ CALENDARIO ============ -->
+  <section class="view on" id="view-cal">
+    <div class="calhead">
+      <h2 id="monthLabel">—</h2>
+      <div class="nav">
+        <button id="prevMonth" aria-label="Mese precedente">‹</button>
+        <button id="nextMonth" aria-label="Mese successivo">›</button>
+      </div>
+    </div>
+    <div class="cal">
+      <div class="dow"><div>Lun</div><div>Mar</div><div>Mer</div><div>Gio</div><div>Ven</div><div>Sab</div><div>Dom</div></div>
+      <div class="grid" id="grid"></div>
+    </div>
+    <div class="legend">
+      <span><i class="l-flow"></i>Mestruazione</span>
+      <span><i class="l-fert"></i>Finestra fertile</span>
+      <span><i class="l-pred" style="background:transparent"></i>Previsione</span>
+      <span><i style="background:var(--acc);border-radius:50%;width:6px;height:6px"></i>Nota/sintomi</span>
+      <span><i style="background:var(--acc2);border-radius:50%;width:6px;height:6px"></i>Oggi</span>
+    </div>
+  </section>
+
+  <!-- ============ STORICO ============ -->
+  <section class="view" id="view-storico">
+    <div class="cards">
+      <div class="stat"><div class="k">Ciclo medio</div><div class="v" id="stCycle">—</div></div>
+      <div class="stat"><div class="k">Mestruazione media</div><div class="v" id="stPeriod">—</div></div>
+      <div class="stat"><div class="k">Cicli registrati</div><div class="v" id="stCount">—</div></div>
+      <div class="stat"><div class="k">Ultimo ciclo</div><div class="v" id="stLast" style="font-size:17px;line-height:1.3">—</div></div>
+    </div>
+    <h3 class="sec">Elenco dei cicli</h3>
+    <div class="list" id="cycleList"></div>
+    <p class="note-txt" id="cycleHint"></p>
+  </section>
+
+  <!-- ============ IMPOSTAZIONI ============ -->
+  <section class="view" id="view-impostazioni">
+    <h3 class="sec">I tuoi dati</h3>
+    <div class="list">
+      <div class="setrow">
+        <div class="t"><b>Esporta backup</b><span>Salva un file JSON con tutti i giorni</span></div>
+        <button class="btn" id="exportBtn">Esporta</button>
+      </div>
+      <div class="setrow">
+        <div class="t"><b>Importa backup</b><span>Ripristina da un file JSON</span></div>
+        <button class="btn" id="importBtn">Importa</button>
+        <input type="file" id="importFile" accept="application/json,.json" class="hidden">
+      </div>
+      <div class="setrow">
+        <div class="t"><b>Cancella tutti i dati</b><span>Operazione irreversibile</span></div>
+        <button class="btn danger" id="wipeBtn">Cancella</button>
+      </div>
+    </div>
+
+    <h3 class="sec">Previsioni</h3>
+    <div class="list">
+      <div class="setrow">
+        <div class="t"><b>Durata media del ciclo</b><span id="overrideHint">Calcolata dai tuoi cicli</span></div>
+        <button class="btn ghost" id="overrideBtn">Imposta</button>
+      </div>
+      <div class="setrow">
+        <div class="t"><b>Aggiungi ciclo passato</b><span>Inserisci l'inizio di un ciclo che manca</span></div>
+        <button class="btn" id="addPastBtn">Aggiungi</button>
+      </div>
+    </div>
+
+    <h3 class="sec">Aspetto</h3>
+    <div class="list">
+      <div class="setrow">
+        <div class="t"><b>Tema</b><span id="themeLabel">Chiaro</span></div>
+        <button class="btn" id="themeBtn2">Cambia</button>
+      </div>
+    </div>
+
+    <p class="note-txt">
+      Luna salva tutto solo su questo dispositivo e non invia nulla in rete.
+      Le previsioni sono stime basate sui tuoi cicli: non sono un metodo contraccettivo.
+    </p>
+    <p class="note-txt" style="text-align:center;padding-top:0" id="verTxt"></p>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button class="on" data-view="cal">
+    <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+    Calendario
+  </button>
+  <button data-view="storico">
+    <svg viewBox="0 0 24 24"><path d="M4 19V5M4 19h16"/><path d="M8 15v-4M13 15V8M18 15v-2"/></svg>
+    Storico
+  </button>
+  <button data-view="impostazioni">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M4.2 7.2l2.6 1.5M17.2 15.3l2.6 1.5M4.2 16.8l2.6-1.5M17.2 8.7l2.6-1.5"/></svg>
+    Impostazioni
+  </button>
+</nav>
+
+<!-- ============ SHEET GIORNO ============ -->
+<div class="sheet-wrap" id="sheetWrap" hidden>
+  <div class="sheet-bg" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetDate">
+    <div class="grab"></div>
+    <div class="sheet-head">
+      <div class="d">
+        <div class="sheet-date" id="sheetDate">—</div>
+        <div class="sheet-sub" id="sheetSub"></div>
+      </div>
+      <button class="x" data-close aria-label="Chiudi">✕</button>
+    </div>
+
+    <div class="field">
+      <label>Flusso mestruale</label>
+      <div class="seg" id="flowSeg">
+        <button data-flow="0" class="on">Nessuno</button>
+        <button data-flow="1">Leggero</button>
+        <button data-flow="2">Medio</button>
+        <button data-flow="3">Abbondante</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Sintomi</label>
+      <div class="chips" id="symptomChips"></div>
+    </div>
+
+    <div class="field">
+      <label>Nota del giorno</label>
+      <textarea id="noteInput" rows="3" placeholder="Come ti senti oggi?"></textarea>
+    </div>
+
+    <div class="sheet-actions">
+      <button class="btn danger" id="delBtn">Elimina</button>
+      <button class="btn primary" id="saveBtn">Salva</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ONBOARDING ============ -->
+<div class="onb" id="onb" hidden>
+  <div class="wrap">
+    <div class="big-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>
+      </svg>
+    </div>
+    <h2>Benvenuta in Luna</h2>
+    <p class="lead">Per iniziare a calcolare le previsioni mi basta sapere quando è iniziato il tuo ultimo ciclo.</p>
+
+    <label for="onbDate">Inizio dell'ultimo ciclo</label>
+    <input type="date" id="onbDate">
+
+    <div class="two">
+      <div>
+        <label for="onbCycle">Durata media del ciclo (giorni)</label>
+        <input type="number" id="onbCycle" min="18" max="60" step="1" value="28" inputmode="numeric">
+      </div>
+      <div>
+        <label for="onbPeriod">Durata del flusso (giorni)</label>
+        <input type="number" id="onbPeriod" min="1" max="15" step="1" value="5" inputmode="numeric">
+      </div>
+    </div>
+    <p class="hint">Se non li ricordi esatti, lascia i valori predefiniti: Luna li correggerà man mano che registri i cicli.</p>
+
+    <div class="actions">
+      <button class="btn primary" id="onbStart">Inizia</button>
+      <button class="btn ghost" id="onbImport">Ho un backup da importare</button>
+      <button class="btn ghost" id="onbSkip">Salta, esploro prima</button>
+    </div>
+
+    <div class="privacy">
+      <svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.7-7 9-4-1.3-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+      <span>Tutto resta sul tuo dispositivo: nessun account, nessun server, nessun dato che esce da qui.</span>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* =========================================================
+   Utilità date (sempre UTC, così il fuso non sposta i giorni)
+   ========================================================= */
+const MS = 86400000;
+const pad = n => String(n).padStart(2, '0');
+const isoOf = d => d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+const parseISO = s => { const p = s.split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2])); };
+const addDays = (s, n) => isoOf(new Date(parseISO(s).getTime() + n * MS));
+const diffDays = (a, b) => Math.round((parseISO(b) - parseISO(a)) / MS);
+const todayISO = () => { const n = new Date(); return isoOf(new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()))); };
+
+const MONTHS = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const MONTHS_SHORT = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+const WEEKDAYS = ['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
+const SYMPTOMS = ['Mal di testa','Gonfiore','Stanchezza','Seno doloroso','Acne','Insonnia'];
+const FLOW_LABELS = ['Nessuno','Leggero','Medio','Abbondante'];
+
+function formatDate(iso, opts = {}) {
+  const d = parseISO(iso);
+  const day = d.getUTCDate();
+  const mon = opts.short ? MONTHS_SHORT[d.getUTCMonth()] : MONTHS[d.getUTCMonth()];
+  return day + ' ' + mon + (opts.year ? ' ' + d.getUTCFullYear() : '');
+}
+function formatLong(iso) {
+  const d = parseISO(iso);
+  return WEEKDAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+}
+
+/* =========================================================
+   Archivio: IndexedDB, con ripiego su localStorage
+   ========================================================= */
+const Store = (() => {
+  const DB_NAME = 'luna-db', DB_VER = 1;
+  let db = null;
+  let mode = 'idb';
+  const LS_DAYS = 'luna.days.v1', LS_META = 'luna.meta.v1';
+
+  function openIDB() {
+    return new Promise((resolve, reject) => {
+      if (!('indexedDB' in window)) return reject(new Error('no idb'));
+      let req;
+      try { req = indexedDB.open(DB_NAME, DB_VER); } catch (e) { return reject(e); }
+      req.onupgradeneeded = () => {
+        const d = req.result;
+        if (!d.objectStoreNames.contains('days')) d.createObjectStore('days', { keyPath: 'date' });
+        if (!d.objectStoreNames.contains('meta')) d.createObjectStore('meta');
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('idb error'));
+      req.onblocked = () => reject(new Error('idb blocked'));
+    });
+  }
+  const wrap = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+
+  async function init() {
+    try { db = await openIDB(); mode = 'idb'; }
+    catch (e) { db = null; mode = 'ls'; }
+  }
+
+  async function loadAll() {
+    if (db) {
+      const days = {};
+      const st = db.transaction('days', 'readonly').objectStore('days');
+      (await wrap(st.getAll())).forEach(d => { days[d.date] = d; });
+      const meta = {};
+      const ms = db.transaction('meta', 'readonly').objectStore('meta');
+      const keys = await wrap(ms.getAllKeys());
+      for (const k of keys) meta[k] = await wrap(db.transaction('meta', 'readonly').objectStore('meta').get(k));
+      return { days, meta };
+    }
+    const rd = (k, dflt) => { try { return JSON.parse(localStorage.getItem(k)) ?? dflt; } catch (e) { return dflt; } };
+    return { days: rd(LS_DAYS, {}), meta: rd(LS_META, {}) };
+  }
+
+  async function putDay(day) {
+    if (db) { await wrap(db.transaction('days', 'readwrite').objectStore('days').put(day)); return; }
+    const all = (await loadAll()).days; all[day.date] = day;
+    localStorage.setItem(LS_DAYS, JSON.stringify(all));
+  }
+  async function removeDay(date) {
+    if (db) { await wrap(db.transaction('days', 'readwrite').objectStore('days').delete(date)); return; }
+    const all = (await loadAll()).days; delete all[date];
+    localStorage.setItem(LS_DAYS, JSON.stringify(all));
+  }
+  async function putMeta(key, val) {
+    if (db) { await wrap(db.transaction('meta', 'readwrite').objectStore('meta').put(val, key)); return; }
+    const all = (await loadAll()).meta; all[key] = val;
+    localStorage.setItem(LS_META, JSON.stringify(all));
+  }
+  async function clearAll() {
+    if (db) {
+      await wrap(db.transaction('days', 'readwrite').objectStore('days').clear());
+      await wrap(db.transaction('meta', 'readwrite').objectStore('meta').clear());
+      return;
+    }
+    localStorage.removeItem(LS_DAYS); localStorage.removeItem(LS_META);
+  }
+  async function replaceAll(daysArr, meta) {
+    await clearAll();
+    for (const d of daysArr) await putDay(d);
+    for (const k of Object.keys(meta || {})) await putMeta(k, meta[k]);
+  }
+  return { init, loadAll, putDay, removeDay, putMeta, clearAll, replaceAll, get mode() { return mode; } };
+})();
+
+/* =========================================================
+   Stato
+   ========================================================= */
+const S = {
+  days: {},
+  meta: {},
+  view: { y: 0, m: 0 },
+  sel: null,
+  draft: null
+};
+const $ = id => document.getElementById(id);
+
+/* =========================================================
+   Calcolo dei cicli e delle previsioni
+   ========================================================= */
+function cycleGroups() {
+  const ds = Object.keys(S.days).filter(k => (S.days[k].flow || 0) > 0).sort();
+  const groups = [];
+  for (const d of ds) {
+    const last = groups[groups.length - 1];
+    if (last && diffDays(last[last.length - 1], d) <= 2) last.push(d);
+    else groups.push([d]);
+  }
+  return groups;
+}
+
+function computeStats() {
+  const groups = cycleGroups();
+  const periods = groups.map(g => ({ start: g[0], end: g[g.length - 1], len: g.length }));
+  const intervals = [];
+  for (let i = 1; i < periods.length; i++) intervals.push(diffDays(periods[i - 1].start, periods[i].start));
+  const recent = intervals.slice(-6);
+  const recentLens = periods.slice(-6).map(p => p.len);
+  const computedCycle = recent.length ? Math.round(recent.reduce((a, b) => a + b, 0) / recent.length) : null;
+  const computedPeriod = recentLens.length ? Math.round(recentLens.reduce((a, b) => a + b, 0) / recentLens.length) : null;
+  const avgCycle = S.meta.overrideCycle || computedCycle || S.meta.baseCycle || 28;
+  const avgPeriod = computedPeriod || S.meta.basePeriod || 5;
+  return { periods, intervals, recent, computedCycle, computedPeriod, avgCycle, avgPeriod };
+}
+
+function computeForecast() {
+  const st = computeStats();
+  const today = todayISO();
+  const started = st.periods.filter(p => p.start <= today);
+  const last = started.length ? started[started.length - 1] : st.periods[st.periods.length - 1];
+  if (!last) return null;
+  const avg = st.avgCycle, pLen = st.avgPeriod;
+  const nextRaw = addDays(last.start, avg);
+  let next = nextRaw;
+  let late = 0;
+  if (next < today) {
+    late = diffDays(next, today);
+    while (next <= today) next = addDays(next, avg);
+  }
+  const ovu = addDays(next, -14);
+  // Se il ciclo è in ritardo l'ovulazione stimata non è più affidabile: niente finestra fertile
+  const showFert = late === 0;
+  return {
+    next, nextRaw, late, ovu,
+    periodEnd: addDays(next, pLen - 1),
+    fertStart: showFert ? addDays(ovu, -5) : null,
+    fertEnd: showFert ? addDays(ovu, 1) : null,
+    dayInCycle: diffDays(last.start, today),
+    lastStart: last.start,
+    avg, pLen,
+    st
+  };
+}
+
+/* =========================================================
+   Tema
+   ========================================================= */
+function applyTheme() {
+  const t = S.meta.theme === 'dark' ? 'dark' : 'light';
+  document.body.dataset.theme = t;
+  const lbl = $('themeLabel'); if (lbl) lbl.textContent = t === 'dark' ? 'Scuro' : 'Chiaro';
+  const mt = document.querySelector('meta[name="theme-color"]');
+  if (mt) mt.setAttribute('content', t === 'dark' ? '#151220' : '#faf7fd');
+}
+async function toggleTheme() {
+  S.meta.theme = document.body.dataset.theme === 'dark' ? 'light' : 'dark';
+  await Store.putMeta('theme', S.meta.theme);
+  applyTheme();
+}
+
+/* =========================================================
+   Toast
+   ========================================================= */
+let toastT = null;
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg; el.classList.add('on');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('on'), 2400);
+}
+
+/* =========================================================
+   Intestazione con previsione
+   ========================================================= */
+function renderHero() {
+  const today = todayISO();
+  const fc = computeForecast();
+  const big = $('heroBig'), sm = $('heroSm'), bar = $('heroBar');
+  const ml = $('heroMetaL'), mr = $('heroMetaR');
+
+  const groups = cycleGroups();
+  let active = null;
+  for (const g of groups) {
+    if (g[0] <= today && today <= g[g.length - 1]) { active = g; break; }
+  }
+
+  if (active) {
+    const n = active.indexOf(today) + 1;
+    const total = Math.max(active.length, fc ? fc.pLen : active.length);
+    big.innerHTML = 'Giorno <span>' + n + '</span> di flusso';
+    sm.textContent = 'mestruazione in corso';
+    bar.style.width = Math.min(100, Math.round(n / total * 100)) + '%';
+    ml.innerHTML = 'Iniziata il <b>' + formatDate(active[0], { short: true }) + '</b>';
+    const f = S.days[today] && S.days[today].flow ? S.days[today].flow : 2;
+    mr.innerHTML = 'Flusso <b>' + FLOW_LABELS[f].toLowerCase() + '</b>';
+    return;
+  }
+
+  if (!fc) {
+    big.innerHTML = 'Iniziamo <span>da qui</span>';
+    sm.textContent = 'registra il tuo ultimo ciclo';
+    bar.style.width = '0%';
+    ml.innerHTML = 'Tocca un giorno sul calendario';
+    mr.innerHTML = 'per segnare il flusso';
+    return;
+  }
+
+  if (fc.late > 0) {
+    big.innerHTML = 'In ritardo di <span>' + fc.late + (fc.late === 1 ? ' giorno' : ' giorni') + '</span>';
+    sm.textContent = 'era previsto il ' + formatDate(fc.nextRaw, { short: true });
+    bar.style.width = '100%';
+    ml.innerHTML = 'Ultimo ciclo <b>' + formatDate(fc.lastStart, { short: true }) + '</b>';
+    mr.innerHTML = 'Tocca un giorno se è iniziato';
+    return;
+  }
+
+  const toNext = diffDays(today, fc.next);
+  let quando;
+  if (toNext === 0) quando = 'Prossimo ciclo <span>oggi</span>';
+  else if (toNext === 1) quando = 'Prossimo ciclo <span>domani</span>';
+  else quando = 'Prossimo ciclo tra <span>' + toNext + ' giorni</span>';
+  big.innerHTML = quando;
+  sm.textContent = 'previsto il ' + formatDate(fc.next, { short: true });
+  const pct = Math.max(0, Math.min(100, Math.round((fc.dayInCycle + 1) / fc.avg * 100)));
+  bar.style.width = pct + '%';
+  ml.innerHTML = 'Giorno <b>' + (fc.dayInCycle + 1) + '</b> del ciclo';
+  if (fc.fertStart <= today && today <= fc.fertEnd) {
+    mr.innerHTML = '<b>Finestra fertile</b> in corso';
+  } else if (today < fc.fertStart) {
+    mr.innerHTML = 'Finestra fertile <b>' + formatDate(fc.fertStart, { short: true }) + ' – ' + formatDate(fc.fertEnd, { short: true }) + '</b>';
+  } else {
+    mr.innerHTML = 'Ciclo medio <b>' + fc.avg + ' gg</b>';
+  }
+}
+
+/* =========================================================
+   Calendario
+   ========================================================= */
+function renderCal() {
+  const { y, m } = S.view;
+  $('monthLabel').textContent = MONTHS[m] + ' ' + y;
+  const lead = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7;
+  const total = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const fc = computeForecast();
+  const today = todayISO();
+  const frag = document.createDocumentFragment();
+
+  for (let i = 0; i < lead; i++) {
+    const pad = document.createElement('div');
+    pad.className = 'day pad';
+    frag.appendChild(pad);
+  }
+
+  for (let d = 1; d <= total; d++) {
+    const date = isoOf(new Date(Date.UTC(y, m, d)));
+    const el = document.createElement('div');
+    el.className = 'day';
+    el.dataset.date = date;
+    el.setAttribute('role', 'button');
+    el.tabIndex = 0;
+    el.setAttribute('aria-label', formatLong(date));
+    el.textContent = String(d);
+
+    const rec = S.days[date];
+    const flow = rec && rec.flow ? rec.flow : 0;
+    if (flow) { el.classList.add('flow'); el.dataset.f = String(flow); }
+    if (fc) {
+      if (fc.fertStart && fc.fertStart <= date && date <= fc.fertEnd) el.classList.add('fertile');
+      const pEnd = addDays(fc.nextRaw, fc.pLen - 1);
+      if (fc.nextRaw <= date && date <= pEnd) el.classList.add('pred');
+    }
+    if (date === today) el.classList.add('today');
+    if (rec && !flow && (((rec.symptoms || []).length) || (rec.note || '').trim())) {
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      el.appendChild(dot);
+    }
+    frag.appendChild(el);
+  }
+
+  const grid = $('grid');
+  grid.innerHTML = '';
+  grid.appendChild(frag);
+}
+
+/* =========================================================
+   Pannello del giorno
+   ========================================================= */
+let chipsBuilt = false;
+function buildChips() {
+  if (chipsBuilt) return;
+  const box = $('symptomChips');
+  SYMPTOMS.forEach(s => {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.type = 'button';
+    b.dataset.sym = s;
+    b.textContent = s;
+    box.appendChild(b);
+  });
+  chipsBuilt = true;
+}
+function renderSheet() {
+  document.querySelectorAll('#flowSeg button').forEach(b => {
+    b.classList.toggle('on', Number(b.dataset.flow) === S.draft.flow);
+  });
+  document.querySelectorAll('#symptomChips .chip').forEach(c => {
+    c.classList.toggle('on', S.draft.symptoms.has(c.dataset.sym));
+  });
+  $('noteInput').value = S.draft.note || '';
+  const has = S.days[S.sel];
+  $('delBtn').style.display = has ? '' : 'none';
+}
+function openSheet(date) {
+  S.sel = date;
+  const rec = S.days[date] || {};
+  S.draft = { flow: rec.flow || 0, symptoms: new Set(rec.symptoms || []), note: rec.note || '' };
+  $('sheetDate').textContent = formatLong(date);
+  const fc = computeForecast();
+  let sub = 'Primo dato che registri';
+  if (fc) {
+    const n = diffDays(fc.lastStart, date);
+    if (n >= 0 && n < fc.avg) sub = 'Giorno ' + (n + 1) + ' del ciclo';
+    else if (n < 0) sub = 'Prima dell\'ultimo ciclo registrato';
+    else sub = 'Fuori dal ciclo in corso';
+  }
+  $('sheetSub').textContent = sub;
+  renderSheet();
+  const w = $('sheetWrap');
+  w.hidden = false;
+  requestAnimationFrame(() => w.classList.add('show'));
+}
+function closeSheet() {
+  const w = $('sheetWrap');
+  w.classList.remove('show');
+  setTimeout(() => { w.hidden = true; }, 260);
+}
+async function saveSheet() {
+  const date = S.sel;
+  const empty = S.draft.flow === 0 && S.draft.symptoms.size === 0 && !(S.draft.note || '').trim();
+  if (empty) {
+    const existed = S.days[date];
+    if (existed) { delete S.days[date]; await Store.removeDay(date); }
+    closeSheet(); renderAll();
+    if (existed) toast('Giorno rimosso');
+    return;
+  }
+  const rec = {
+    date,
+    flow: S.draft.flow,
+    symptoms: Array.from(S.draft.symptoms),
+    note: (S.draft.note || '').trim()
+  };
+  S.days[date] = rec;
+  await Store.putDay(rec);
+  closeSheet();
+  renderAll();
+  toast('Salvato');
+}
+async function deleteDay() {
+  if (!S.days[S.sel]) return;
+  delete S.days[S.sel];
+  await Store.removeDay(S.sel);
+  closeSheet();
+  renderAll();
+  toast('Giorno rimosso');
+}
+
+/* =========================================================
+   Storico
+   ========================================================= */
+function renderHistory() {
+  const st = computeStats();
+  const periods = st.periods;
+  $('stCycle').innerHTML = st.computedCycle ? st.computedCycle + ' <small>gg</small>' : '—';
+  $('stPeriod').innerHTML = st.computedPeriod ? st.computedPeriod + ' <small>gg</small>' : '—';
+  $('stCount').innerHTML = periods.length + ' <small>totali</small>';
+  $('stLast').textContent = periods.length ? formatDate(periods[periods.length - 1].start, { short: true, year: true }) : '—';
+
+  const list = $('cycleList');
+  if (!periods.length) {
+    list.innerHTML = '<div class="item"><div class="ico">◌</div><div class="t"><b>Nessun ciclo ancora</b><span>Tocca i giorni di flusso sul calendario</span></div></div>';
+  } else {
+    list.innerHTML = periods.slice().reverse().map((p, idx) => {
+      const i = periods.length - 1 - idx;
+      const gap = i > 0 ? diffDays(periods[i - 1].start, p.start) : null;
+      const label = formatDate(p.start, { year: true });
+      return '<div class="item"><div class="ico">' + p.len + '</div>' +
+        '<div class="t"><b>' + label + '</b><span>' + p.len + (p.len === 1 ? ' giorno di flusso' : ' giorni di flusso') + '</span></div>' +
+        (gap ? '<div class="r">' + gap + ' gg<br><span style="opacity:.65">dall\'inizio prec.</span></div>' : '') +
+        '</div>';
+    }).join('');
+  }
+
+  const nInt = st.recent.length;
+  $('cycleHint').textContent = nInt
+    ? 'Media calcolata sugli ultimi ' + nInt + (nInt === 1 ? ' intervallo' : ' intervalli') + ' tra cicli.'
+    : 'Servono almeno due cicli registrati per calcolare la tua media: per ora uso ' + st.avgCycle + ' giorni.';
+}
+
+/* =========================================================
+   Impostazioni
+   ========================================================= */
+function renderSettings() {
+  const st = computeStats();
+  $('overrideHint').textContent = S.meta.overrideCycle
+    ? 'Impostata a mano: ' + S.meta.overrideCycle + ' giorni'
+    : (st.computedCycle ? 'Calcolata dai tuoi cicli: ' + st.computedCycle + ' giorni' : 'Valore predefinito: ' + st.avgCycle + ' giorni');
+  $('overrideBtn').textContent = S.meta.overrideCycle ? 'Rimuovi' : 'Imposta';
+  applyTheme();
+}
+
+/* =========================================================
+   Form modale generico
+   ========================================================= */
+function openForm(title, fields, onSubmit) {
+  const wrap = document.createElement('div');
+  wrap.className = 'sheet-wrap';
+  const inputs = fields.map((f, i) =>
+    '<div class="field"><label for="fm' + i + '">' + f.label + '</label>' +
+    '<input id="fm' + i + '" type="' + (f.type || 'text') + '" value="' + (f.value ?? '') + '"' +
+    (f.min != null ? ' min="' + f.min + '"' : '') + (f.max != null ? ' max="' + f.max + '"' : '') +
+    ' style="width:100%;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card2);color:var(--txt);font:inherit;font-size:16px">' +
+    '</div>'
+  ).join('');
+  wrap.innerHTML =
+    '<div class="sheet-bg" data-close></div>' +
+    '<div class="sheet" role="dialog" aria-modal="true">' +
+      '<div class="grab"></div>' +
+      '<div class="sheet-head"><div class="d"><div class="sheet-date">' + title + '</div></div>' +
+      '<button class="x" data-close aria-label="Chiudi">✕</button></div>' +
+      (fields.length ? inputs : '') +
+      '<div class="sheet-actions"><button class="btn ghost" data-close>Annulla</button>' +
+      '<button class="btn primary" id="fmOk">Conferma</button></div>' +
+    '</div>';
+  document.body.appendChild(wrap);
+  const close = () => { wrap.classList.remove('show'); setTimeout(() => wrap.remove(), 260); };
+  wrap.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', close));
+  requestAnimationFrame(() => wrap.classList.add('show'));
+  const ok = wrap.querySelector('#fmOk');
+  const submit = () => {
+    const vals = fields.map((f, i) => wrap.querySelector('#fm' + i).value);
+    if (onSubmit(vals) !== false) close();
+  };
+  ok.addEventListener('click', submit);
+  wrap.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); if (e.key === 'Escape') close(); });
+  const first = wrap.querySelector('input');
+  if (first) setTimeout(() => first.focus(), 280);
+}
+
+/* =========================================================
+   Backup
+   ========================================================= */
+function exportJSON() {
+  const data = {
+    app: 'Luna',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    days: Object.values(S.days).sort((a, b) => a.date < b.date ? -1 : 1),
+    meta: {
+      theme: S.meta.theme || 'light',
+      baseCycle: S.meta.baseCycle ?? null,
+      basePeriod: S.meta.basePeriod ?? null,
+      overrideCycle: S.meta.overrideCycle ?? null
+    }
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'luna-backup-' + todayISO() + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+  toast('Backup esportato');
+}
+
+async function importFile(file) {
+  let text;
+  try { text = await file.text(); } catch (e) { return toast('Impossibile leggere il file'); }
+  let data;
+  try { data = JSON.parse(text); } catch (e) { return toast('Il file non è un JSON valido'); }
+
+  const incoming = normalizeImport(data);
+  if (!incoming) return toast('Formato di backup non riconosciuto');
+
+  const n = incoming.days.length;
+  if (!n) return toast('Nessun giorno trovato nel file');
+  if (!confirm('Importare ' + n + ' giorni? I dati attuali (' + Object.keys(S.days).length + ') verranno sostituiti.'))
+    return;
+
+  await Store.clearAll();
+  for (const d of incoming.days) await Store.putDay(d);
+  const meta = Object.assign({}, S.meta, incoming.meta || {}, { onboarded: true });
+  for (const k of Object.keys(meta)) await Store.putMeta(k, meta[k]);
+
+  const fresh = await Store.loadAll();
+  S.days = fresh.days || {};
+  S.meta = fresh.meta || {};
+  hideOnboarding();
+  applyTheme();
+  renderAll();
+  toast(n + ' giorni importati');
+}
+
+/* Adatta i formati di backup conosciuti a {date, flow, symptoms, note} */
+function normalizeImport(data) {
+  if (!data || typeof data !== 'object') return null;
+
+  // formato Luna
+  if (Array.isArray(data.days)) {
+    const days = [];
+    for (const d of data.days) {
+      if (!d || typeof d.date !== 'string') continue;
+      days.push({
+        date: d.date.slice(0, 10),
+        flow: Math.max(0, Math.min(3, Number(d.flow) || 0)),
+        symptoms: Array.isArray(d.symptoms) ? d.symptoms.filter(x => typeof x === 'string') : [],
+        note: typeof d.note === 'string' ? d.note : ''
+      });
+    }
+    return { days, meta: data.meta || null };
+  }
+  return null;
+}
+
+/* =========================================================
+   Onboarding
+   ========================================================= */
+function showOnboarding() {
+  const onb = $('onb');
+  $('onbDate').value = todayISO();
+  onb.hidden = false;
+}
+function hideOnboarding() { $('onb').hidden = true; }
+
+const clampInt = (v, min, max, dflt) => {
+  const n = Math.round(Number(v));
+  if (!Number.isFinite(n)) return dflt;
+  return Math.max(min, Math.min(max, n));
+};
+
+async function onboardingStart() {
+  const date = $('onbDate').value;
+  const cycle = clampInt($('onbCycle').value, 18, 60, 28);
+  const period = clampInt($('onbPeriod').value, 1, 15, 5);
+  if (!date) return toast('Inserisci la data di inizio');
+  if (date > todayISO()) return toast('La data non può essere nel futuro');
+
+  for (let i = 0; i < period; i++) {
+    const d = addDays(date, i);
+    if (!S.days[d]) {
+      const rec = { date: d, flow: 2, symptoms: [], note: '' };
+      S.days[d] = rec;
+      await Store.putDay(rec);
+    }
+  }
+  S.meta.baseCycle = cycle;
+  S.meta.basePeriod = period;
+  S.meta.onboarded = true;
+  await Store.putMeta('baseCycle', cycle);
+  await Store.putMeta('basePeriod', period);
+  await Store.putMeta('onboarded', true);
+
+  hideOnboarding();
+  S.view = { y: parseISO(date).getUTCFullYear(), m: parseISO(date).getUTCMonth() };
+  renderAll();
+  toast('Fatto! Le previsioni sono pronte');
+}
+
+/* =========================================================
+   Rendering complessivo
+   ========================================================= */
+function renderAll() {
+  renderHero();
+  renderCal();
+  renderHistory();
+  renderSettings();
+}
+
+/* =========================================================
+   Eventi
+   ========================================================= */
+function bindEvents() {
+  // tab inferiori
+  document.querySelectorAll('nav.tabs button').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('nav.tabs button').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
+      $('view-' + b.dataset.view).classList.add('on');
+      if (b.dataset.view !== 'cal') $('hero').style.display = 'none';
+      else $('hero').style.display = '';
+      window.scrollTo({ top: 0 });
+    });
+  });
+
+  // mese
+  $('prevMonth').addEventListener('click', () => {
+    S.view.m--; if (S.view.m < 0) { S.view.m = 11; S.view.y--; }
+    renderCal();
+  });
+  $('nextMonth').addEventListener('click', () => {
+    S.view.m++; if (S.view.m > 11) { S.view.m = 0; S.view.y++; }
+    renderCal();
+  });
+  $('todayBtn').addEventListener('click', () => {
+    const t = new Date();
+    S.view = { y: t.getFullYear(), m: t.getMonth() };
+    renderCal();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  // tema
+  $('themeBtn').addEventListener('click', toggleTheme);
+  $('themeBtn2').addEventListener('click', toggleTheme);
+
+  // calendario
+  $('grid').addEventListener('click', e => {
+    const el = e.target.closest('.day[data-date]');
+    if (el) openSheet(el.dataset.date);
+  });
+  $('grid').addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const el = e.target.closest('.day[data-date]');
+    if (el) { e.preventDefault(); openSheet(el.dataset.date); }
+  });
+
+  // sheet
+  $('sheetWrap').addEventListener('click', e => {
+    if (e.target.closest('[data-close]')) closeSheet();
+  });
+  $('flowSeg').addEventListener('click', e => {
+    const b = e.target.closest('button[data-flow]');
+    if (!b) return;
+    S.draft.flow = Number(b.dataset.flow);
+    renderSheet();
+  });
+  $('symptomChips').addEventListener('click', e => {
+    const c = e.target.closest('.chip');
+    if (!c) return;
+    const s = c.dataset.sym;
+    if (S.draft.symptoms.has(s)) S.draft.symptoms.delete(s);
+    else S.draft.symptoms.add(s);
+    renderSheet();
+  });
+  $('noteInput').addEventListener('input', e => { S.draft.note = e.target.value; });
+  $('saveBtn').addEventListener('click', saveSheet);
+  $('delBtn').addEventListener('click', deleteDay);
+
+  // impostazioni
+  $('exportBtn').addEventListener('click', exportJSON);
+  $('importBtn').addEventListener('click', () => $('importFile').click());
+  $('importFile').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (f) await importFile(f);
+  });
+  $('wipeBtn').addEventListener('click', async () => {
+    if (!confirm('Cancellare TUTTI i dati? Non è possibile tornare indietro.')) return;
+    if (!confirm('Sei sicura? Prima conviene esportare un backup.')) return;
+    await Store.clearAll();
+    S.days = {}; S.meta = { theme: S.meta.theme || 'light', onboarded: true };
+    await Store.putMeta('onboarded', true);
+    if (S.meta.theme) await Store.putMeta('theme', S.meta.theme);
+    renderAll();
+    toast('Dati cancellati');
+  });
+
+  $('overrideBtn').addEventListener('click', () => {
+    if (S.meta.overrideCycle) {
+      delete S.meta.overrideCycle;
+      Store.putMeta('overrideCycle', null).then(renderAll);
+      toast('Torno alla media calcolata');
+      return;
+    }
+    openForm('Durata media del ciclo', [
+      { label: 'Giorni (18–60)', type: 'number', value: computeStats().avgCycle, min: 18, max: 60 }
+    ], vals => {
+      const n = clampInt(vals[0], 18, 60, 0);
+      if (!n) return false;
+      S.meta.overrideCycle = n;
+      Store.putMeta('overrideCycle', n).then(renderAll);
+      toast('Impostata a ' + n + ' giorni');
+    });
+  });
+
+  $('addPastBtn').addEventListener('click', () => {
+    openForm('Aggiungi un ciclo passato', [
+      { label: 'Primo giorno del flusso', type: 'date', value: addDays(todayISO(), -30) },
+      { label: 'Durata del flusso (giorni)', type: 'number', value: computeStats().avgPeriod, min: 1, max: 15 }
+    ], vals => {
+      const date = vals[0];
+      const len = clampInt(vals[1], 1, 15, 5);
+      if (!date) return false;
+      if (datesDirty(date, len)) {
+        if (!confirm('Alcuni di questi giorni hanno già un dato. Sovrascriverli?')) return false;
+      }
+      (async () => {
+        for (let i = 0; i < len; i++) {
+          const d = addDays(date, i);
+          const rec = { date: d, flow: 2, symptoms: (S.days[d] && S.days[d].symptoms) || [], note: (S.days[d] && S.days[d].note) || '' };
+          S.days[d] = rec;
+          await Store.putDay(rec);
+        }
+        renderAll();
+        toast('Ciclo aggiunto');
+      })();
+    });
+  });
+
+  // onboarding
+  $('onbStart').addEventListener('click', onboardingStart);
+  $('onbSkip').addEventListener('click', async () => {
+    S.meta.onboarded = true;
+    await Store.putMeta('onboarded', true);
+    hideOnboarding();
+    renderAll();
+  });
+  $('onbImport').addEventListener('click', () => $('importFile').click());
+
+  // scorciatoia da tastiera
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (!$('sheetWrap').hidden) closeSheet();
+    }
+  });
+}
+
+function datesDirty(date, len) {
+  for (let i = 0; i < len; i++) if (S.days[addDays(date, i)]) return true;
+  return false;
+}
+
+/* =========================================================
+   Avvio
+   ========================================================= */
+function registerSW() {
+  if (!('serviceWorker' in navigator)) return;
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost') return;
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+async function init() {
+  await Store.init();
+  const data = await Store.loadAll();
+  S.days = data.days || {};
+  S.meta = data.meta || {};
+  const t = new Date();
+  S.view = { y: t.getFullYear(), m: t.getMonth() };
+  applyTheme();
+  buildChips();
+  bindEvents();
+  if (!S.meta.onboarded) showOnboarding(); else hideOnboarding();
+  renderAll();
+  registerSW();
+  if (Store.mode === 'ls') {
+    console.warn('IndexedDB non disponibile: salvo in localStorage.');
+  }
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
