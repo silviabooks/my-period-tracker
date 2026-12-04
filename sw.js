@@ -1,5 +1,5 @@
 /* Luna — service worker: l'app funziona anche senza rete */
-const CACHE = 'luna-v1';
+const CACHE = 'luna-v4';
 const ASSETS = [
   './',
   './index.html',

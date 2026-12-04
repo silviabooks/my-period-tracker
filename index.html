@@ -18,6 +18,7 @@
     --acc:#9b7bf0; --acc2:#7d5be0; --accSoft:#efe7fd;
     --flow1:#f6c6d8; --flow2:#ef9fbe; --flow3:#e2749e;
     --fert:#d9f3e5; --fertTxt:#2c7a53;
+    --ovu:#7fd0a3; --ovuTxt:#0f4a2f;
     --warn:#c98a2e;
     --radius:18px;
     --shadow:0 6px 24px rgba(120,90,180,.10);
@@ -28,6 +29,7 @@
     --acc:#b79bff; --acc2:#c9b2ff; --accSoft:#2a2340;
     --flow1:#6b4358; --flow2:#a6587a; --flow3:#dd6f9d;
     --fert:#1e3b31; --fertTxt:#93e0bb;
+    --ovu:#3d8f66; --ovuTxt:#eafdf2;
     --warn:#e0b064;
     --shadow:0 6px 24px rgba(0,0,0,.35);
   }
@@ -105,15 +107,17 @@
   .day.flow[data-f="2"]{background:var(--flow2);color:#3d1a29}
   .day.flow[data-f="3"]{background:var(--flow3);color:#fff}
   .day.fertile{background:var(--fert);color:var(--fertTxt)}
+  .day.ovu{background:var(--ovu);color:var(--ovuTxt);font-weight:680}
   .day.pred{outline:1.5px dashed var(--flow3);outline-offset:-2px}
   .day.pred.fertile{outline-color:var(--fertTxt)}
   .day.today::after{content:"";position:absolute;bottom:5px;width:4px;height:4px;border-radius:50%;background:var(--acc2)}
-  .day.flow.today::after,.day.fertile.today::after{background:currentColor}
+  .day.flow.today::after,.day.fertile.today::after,.day.ovu.today::after{background:currentColor}
   .day .dot{position:absolute;top:6px;right:6px;width:5px;height:5px;border-radius:50%;background:var(--acc);opacity:.85}
   .legend{display:flex;flex-wrap:wrap;gap:12px 16px;margin:14px 4px 0;font-size:12.5px;color:var(--dim)}
   .legend i{display:inline-block;width:11px;height:11px;border-radius:4px;margin-right:6px;vertical-align:-1px}
   .legend .l-flow{background:var(--flow2)}
   .legend .l-fert{background:var(--fert)}
+  .legend .l-ovu{background:var(--ovu)}
   .legend .l-pred{border:1.5px dashed var(--flow3)}
 
   /* ---------- history / stats ---------- */
@@ -278,6 +282,7 @@
     <div class="legend">
       <span><i class="l-flow"></i>Mestruazione</span>
       <span><i class="l-fert"></i>Finestra fertile</span>
+      <span><i class="l-ovu"></i>Ovulazione stimata</span>
       <span><i class="l-pred" style="background:transparent"></i>Previsione</span>
       <span><i style="background:var(--acc);border-radius:50%;width:6px;height:6px"></i>Nota/sintomi</span>
       <span><i style="background:var(--acc2);border-radius:50%;width:6px;height:6px"></i>Oggi</span>
@@ -457,7 +462,7 @@ const todayISO = () => { const n = new Date(); return isoOf(new Date(Date.UTC(n.
 const MONTHS = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
 const MONTHS_SHORT = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
 const WEEKDAYS = ['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
-const SYMPTOMS = ['Mal di testa','Gonfiore','Stanchezza','Seno doloroso','Acne','Insonnia'];
+const SYMPTOMS = ['Mal di testa','Gonfiore','Stanchezza','Seno doloroso','Acne','Insonnia','Dolore alle ovaie','Dolori lombari','Diarrea'];
 const FLOW_LABELS = ['Nessuno','Leggero','Medio','Abbondante'];
 
 function formatDate(iso, opts = {}) {
@@ -741,6 +746,7 @@ function renderCal() {
     if (flow) { el.classList.add('flow'); el.dataset.f = String(flow); }
     if (fc) {
       if (fc.fertStart && fc.fertStart <= date && date <= fc.fertEnd) el.classList.add('fertile');
+      if (fc.fertStart && date === fc.ovu) el.classList.add('ovu');
       const pEnd = addDays(fc.nextRaw, fc.pLen - 1);
       if (fc.nextRaw <= date && date <= pEnd) el.classList.add('pred');
     }
@@ -793,11 +799,17 @@ function openSheet(date) {
   $('sheetDate').textContent = formatLong(date);
   const fc = computeForecast();
   let sub = 'Primo dato che registri';
+  const st = computeStats();
+  const starts = st.periods.map(p => p.start);
+  const prev = starts.filter(s => s <= date).pop();
   if (fc) {
     const n = diffDays(fc.lastStart, date);
     if (n >= 0 && n < fc.avg) sub = 'Giorno ' + (n + 1) + ' del ciclo';
-    else if (n < 0) sub = 'Prima dell\'ultimo ciclo registrato';
-    else sub = 'Fuori dal ciclo in corso';
+    else if (n > 0) sub = 'Fuori dal ciclo in corso';
+  }
+  if (prev && prev !== fc.lastStart) {
+    const k = diffDays(prev, date);
+    sub = k === 0 ? 'Inizio del ciclo' : 'Giorno ' + (k + 1) + ' del ciclo';
   }
   $('sheetSub').textContent = sub;
   renderSheet();

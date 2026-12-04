@@ -24,7 +24,7 @@ Tutti i dati restano **solo sul dispositivo** (IndexedDB): nessun account, nessu
 
 - **Calendario**: tocca un giorno per segnare flusso (nessuno / leggero / medio / abbondante), sintomi e nota.
 - **Cicli**: sono ricavati dai giorni con flusso; due giorni consecutivi (o con un giorno di pausa) appartengono allo stesso ciclo.
-- **Previsioni**: prossimo ciclo = inizio dell'ultimo ciclo + media degli ultimi 6 intervalli. Finestra fertile = ovulazione stimata (14 giorni prima del ciclo successivo) ± 5 giorni.
+- **Previsioni**: prossimo ciclo = inizio dell'ultimo ciclo + media degli ultimi 6 intervalli. Finestra fertile = ovulazione stimata (14 giorni prima del ciclo successivo) ± 5 giorni. Il giorno dell'ovulazione è evidenziato in verde più scuro dentro la finestra fertile.
 - **Ritardo**: se la data prevista è passata, l'app lo segnala e nasconde la finestra fertile finché non registri il nuovo ciclo.
 
 ## Backup
@@ -34,7 +34,20 @@ Per ripristinare: *Importa backup*. L'import sostituisce i dati presenti.
 
 ## Dati importati dall'app precedente
 
-Il file `Luna - Backup da Il mio Calendario.json` contiene lo storico estratto dal backup `.pc` di *Il mio Calendario*: 137 cicli dal settembre 2014 a novembre 2026, con le note scritte a mano. Nel vecchio backup non era registrata l'intensità del flusso, quindi tutti i giorni risultano *medio*; i sintomi erano salvati come codici numerici e sono conservati nel testo della nota (es. «Sintomo #35 (intensità 3/4)»).
+Il file `Luna - Backup da Il mio Calendario.json` contiene lo storico estratto dal backup `.pc` di *Il mio Calendario*: 137 cicli dal settembre 2014 a novembre 2026, con le note scritte a mano. Nel vecchio backup non era registrata l'intensità del flusso, quindi tutti i giorni risultano *medio*.
+
+I sintomi erano salvati come codici numerici: sono stati convertiti in nomi e ora sono selezionati come gli altri. La mappa usata:
+
+| Codice | Sintomo | Occorrenze |
+|---|---|---|
+| #35 | Dolore alle ovaie | 10 |
+| #26 | Mal di testa | 4 |
+| #23 | Stanchezza | 3 |
+| #7 | Gonfiore | 2 |
+| #61 | Dolori lombari | 1 |
+| #20 | Diarrea | 1 |
+
+I sei sintomi originali erano Mal di testa, Gonfiore, Stanchezza, Seno doloroso, Acne, Insonnia; a questi si sono aggiunti Dolore alle ovaie, Dolori lombari e Diarrea. Il livello di intensità del sintomo (1–4) del vecchio formato non è stato importato.
 
 ## Nota
 
